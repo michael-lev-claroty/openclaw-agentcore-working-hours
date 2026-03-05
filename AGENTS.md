@@ -6,13 +6,13 @@
 
 ## OVERVIEW
 
-OpenClaw on AgentCore Runtime — multi-channel AI messaging bot (Telegram, Slack) running as per-user serverless containers on AWS Bedrock AgentCore Runtime. CDK v2 (Python) deploys 7 stacks, ARM64 containers bridge OpenClaw to Bedrock ConverseStream API, per-user workspace persistence via S3.
+OpenClaw on AgentCore Runtime — multi-channel AI messaging bot (Telegram, Slack) running as per-user serverless containers on AWS Bedrock AgentCore Runtime. CDK v2 (Python) deploys 8 stacks, ARM64 containers bridge OpenClaw to Bedrock ConverseStream API, per-user workspace persistence via S3.
 
 ## STRUCTURE
 
 ```
 openclaw-on-agentcore/
-├── stacks/           # CDK infrastructure (7 stacks, Python)
+├── stacks/           # CDK infrastructure (8 stacks, Python)
 ├── bridge/           # Container runtime (Node.js + OpenClaw + skills)
 ├── lambda/           # Serverless functions (webhook router, cron, metrics)
 ├── docs/             # Documentation and cost analysis
@@ -23,14 +23,15 @@ openclaw-on-agentcore/
 
 | Task | Location | Notes |
 |------|----------|-------|
-| **Infrastructure changes** | `stacks/` | 7 CDK stacks, see stacks/AGENTS.md |
-| **Container runtime** | `bridge/` | AgentCore contract + OpenClaw bridge, see bridge/AGENTS.md |
-| **Webhook handling** | `lambda/router/` | Telegram/Slack ingestion, see lambda/AGENTS.md |
-| **Cron scheduling** | `lambda/cron/` + `bridge/skills/eventbridge-cron/` | EventBridge + skill |
-| **Cost monitoring** | `lambda/token_metrics/` | Bedrock usage analytics |
-| **Configuration** | `cdk.json` | All tunable parameters (timeouts, budgets, model) |
-| **Deployment** | `scripts/deploy.sh` | Custom CDK + container build/push |
-| **Cost analysis** | `docs/cost-analysis.md` | Comprehensive cost breakdown |
+|| **Infrastructure changes** | `stacks/` | 8 CDK stacks, see stacks/AGENTS.md |
+|| **Container runtime** | `bridge/` | AgentCore contract + OpenClaw bridge, see bridge/AGENTS.md |
+|| **Webhook handling** | `lambda/router/` | Telegram/Slack ingestion, see lambda/AGENTS.md |
+|| **Cron scheduling** | `lambda/cron/` + `bridge/skills/eventbridge-cron/` | EventBridge + skill |
+|| **Cost monitoring** | `lambda/token_metrics/` | Bedrock usage analytics |
+|| **Working hours automation** | `stacks/working_hours_stack.py` + `lambda/working_hours_controller/` | Cost optimization scheduling |
+|| **Configuration** | `cdk.json` | All tunable parameters (timeouts, budgets, model) |
+|| **Deployment** | `scripts/deploy.sh` | Custom CDK + container build/push |
+|| **Cost analysis** | `docs/cost-analysis.md` | Comprehensive cost breakdown |
 
 ## CONVENTIONS
 
@@ -76,7 +77,7 @@ openclaw-on-agentcore/
 # CDK Operations
 source .venv/bin/activate                    # Activate Python venv
 cdk synth                                    # Validate + run cdk-nag security checks
-cdk deploy --all --require-approval never    # Deploy all 7 stacks
+cdk deploy --all --require-approval never    # Deploy all 8 stacks
 cdk deploy OpenClawAgentCore                 # Deploy single stack
 cdk diff                                     # Preview changes
 cdk destroy --all                            # Tear down (KMS + Cognito retained)
@@ -116,3 +117,5 @@ aws secretsmanager update-secret \
 **Image Version Bumps:** After pushing new container image, bump `image_version` in `cdk.json` and redeploy `OpenClawAgentCore`. AgentCore caches by digest — won't pull new image without config change.
 
 **Security Model:** Defense-in-depth with VPC isolation, webhook authentication (secret tokens + HMAC), least-privilege IAM, KMS encryption, per-user namespaces, automated compliance via cdk-nag.
+
+**Working Hours Automation:** Automated infrastructure scheduling reduces costs 47-65% during off-hours. EventBridge rules trigger Lambda controller to adjust VPC endpoints, session timeouts, and feature availability. Emergency override system detects urgent keywords ('urgent', 'critical', 'emergency') and temporarily restores full infrastructure during off-hours.

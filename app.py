@@ -18,6 +18,7 @@ from stacks.router_stack import RouterStack
 from stacks.cron_stack import CronStack
 from stacks.observability_stack import ObservabilityStack
 from stacks.token_monitoring_stack import TokenMonitoringStack
+from stacks.working_hours_stack import OpenClawWorkingHoursStack
 
 app = cdk.App()
 
@@ -97,6 +98,16 @@ token_monitoring_stack = TokenMonitoringStack(
     "OpenClawTokenMonitoring",
     invocation_log_group=observability_stack.invocation_log_group,
     alarm_topic=observability_stack.alarm_topic,
+    env=env,
+)
+
+# --- Working Hours Automation (cost optimization scheduling) ---
+working_hours_stack = OpenClawWorkingHoursStack(
+    app,
+    "OpenClawWorkingHours",
+    vpc_stack=vpc_stack,
+    agentcore_stack=agentcore_stack,
+    security_stack=security_stack,
     env=env,
 )
 

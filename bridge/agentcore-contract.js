@@ -25,6 +25,7 @@ const {
   GetSecretValueCommand,
 } = require("@aws-sdk/client-secrets-manager");
 const workspaceSync = require("./workspace-sync");
+const EmergencyOverride = require("./emergency-override");
 
 const PORT = 8080;
 const PROXY_PORT = 18790;
@@ -52,6 +53,10 @@ let initInProgress = false;
 let initPromise = null;
 let startTime = Date.now();
 let shuttingDown = false;
+
+// Emergency override detection
+const emergencyOverride = new EmergencyOverride();
+
 
 // Message queue for serializing concurrent requests
 let messageQueue = [];
@@ -791,6 +796,16 @@ const server = http.createServer(async (req, res) => {
               JSON.stringify({ error: "Missing userId, actorId, or message" }),
             );
             return;
+          }
+
+          // Check for emergency override before processing
+          const messageText = typeof message === 'string' ? message : message.text || '';
+          if (messageText) {
+            try {
+              await emergencyOverride.checkForEmergencyMessage(messageText, userId);
+            } catch (err) {
+              console.error(`[contract] Emergency override check failed: ${err.message}`);
+            }
           }
 
           // Kick off lazy init in background (non-blocking) if not ready
